@@ -355,7 +355,7 @@ export default function Statistiques({
           <div className="space-y-4 flex-1">
             {popularDresses.map((item, index) => (
               <div key={index} className={`flex gap-3.5 items-center p-2 rounded-2xl bg-slate-50/50 border border-gray-50/30 ${isRtl ? 'flex-row-reverse text-right' : 'text-left'}`}>
-                <img src={item.photo} alt={item.name} className="w-11 h-11 object-cover rounded-xl border" />
+                <img loading="lazy" decoding="async" src={item.photo} alt={item.name} className="w-11 h-11 object-cover rounded-xl border" />
                 <div className="flex-1 min-w-0">
                   <h4 className="text-xs font-bold text-gray-900 truncate">{item.name}</h4>
                   <p className="text-[10px] text-gray-400 uppercase mt-0.5">{item.cat}</p>
@@ -380,7 +380,7 @@ export default function Statistiques({
           <div className="space-y-4 flex-1">
             {popularJewelry.map((item, index) => (
               <div key={index} className={`flex gap-3.5 items-center p-2 rounded-2xl bg-slate-50/50 border border-gray-50/30 ${isRtl ? 'flex-row-reverse text-right' : 'text-left'}`}>
-                <img src={item.photo} alt={item.name} className="w-11 h-11 object-cover rounded-xl border" />
+                <img loading="lazy" decoding="async" src={item.photo} alt={item.name} className="w-11 h-11 object-cover rounded-xl border" />
                 <div className="flex-1 min-w-0">
                   <h4 className="text-xs font-bold text-gray-900 truncate">{item.name}</h4>
                   <p className="text-[10px] text-gray-400 uppercase mt-0.5">{item.cat}</p>

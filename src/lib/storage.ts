@@ -342,18 +342,90 @@ export function mapBijouToDb(bijou: Bijou) {
   return row;
 }
 
+// Phone photos arrive at ~1 MB+ and every catalogue view downloads them, which
+// exhausted the free plan's transfer quota. Shrink to catalogue size first.
+const MAX_IMAGE_SIDE = 1280;
+export async function compressImage(file: File | Blob): Promise<Blob> {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif') return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.fillStyle = '#fff'; // transparent PNG areas would turn black in JPEG
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, 'image/jpeg', 0.8));
+    return blob && blob.size < file.size ? blob : file;
+  } catch {
+    return file; // undecodable here (e.g. HEIC on some browsers): keep original
+  }
+}
+
+// One-off shrink of photos already in storage, rewritten in place so every
+// saved URL keeps working. Returns how many files were made lighter.
+export async function optimizeStoredPhotos(
+  onProgress?: (done: number, total: number) => void
+): Promise<{ optimized: number; savedBytes: number; failed: number }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('Client Supabase non configuré.');
+  const targets: { bucket: string; name: string; size: number }[] = [];
+  for (const bucket of ['robes', 'bijoux']) {
+    for (let offset = 0; ; offset += 100) {
+      const { data, error } = await supabase.storage.from(bucket).list('', { limit: 100, offset });
+      if (error) throw new Error(error.message);
+      if (!data || data.length === 0) break;
+      for (const f of data) {
+        const size = Number((f.metadata as any)?.size || 0);
+        if (f.id && size > 300_000) targets.push({ bucket, name: f.name, size });
+      }
+      if (data.length < 100) break;
+    }
+  }
+  let optimized = 0, savedBytes = 0, failed = 0;
+  for (let i = 0; i < targets.length; i++) {
+    const t = targets[i];
+    onProgress?.(i, targets.length);
+    try {
+      const { data: blob, error } = await supabase.storage.from(t.bucket).download(t.name);
+      if (error || !blob) throw error;
+      const typed = blob.type.startsWith('image/') ? blob : new Blob([blob], { type: 'image/jpeg' });
+      const small = await compressImage(typed);
+      if (small === typed) continue;
+      const { error: upErr } = await supabase.storage.from(t.bucket).upload(t.name, small, {
+        upsert: true, cacheControl: '31536000', contentType: 'image/jpeg'
+      });
+      if (upErr) throw upErr;
+      optimized++;
+      savedBytes += t.size - small.size;
+    } catch (e) {
+      console.error(`Photo optimisation failed for ${t.bucket}/${t.name}:`, e);
+      failed++;
+    }
+  }
+  onProgress?.(targets.length, targets.length);
+  return { optimized, savedBytes, failed };
+}
+
 // Upload image file/blob directly to Supabase Storage bucket
-export async function uploadImageToSupabase(file: File | Blob, bucketName: string = 'robes'): Promise<string> {
+export async function uploadImageToSupabase(original: File | Blob, bucketName: string = 'robes'): Promise<string> {
   const supabase = getSupabaseClient();
   if (!supabase) {
     throw new Error('Client Supabase non configuré.');
   }
 
+  const file = await compressImage(original);
   let fileExt = 'jpg';
-  if ('name' in file && typeof file.name === 'string' && file.name.includes('.')) {
-    fileExt = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-  } else if (file.type && file.type.includes('/')) {
-    fileExt = file.type.split('/')[1]?.toLowerCase() || 'jpg';
+  if (file === original) {
+    if ('name' in file && typeof file.name === 'string' && file.name.includes('.')) {
+      fileExt = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    } else if (file.type && file.type.includes('/')) {
+      fileExt = file.type.split('/')[1]?.toLowerCase() || 'jpg';
+    }
   }
   const cleanExt = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic'].includes(fileExt) ? fileExt : 'jpg';
   const fileName = `img_${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${cleanExt}`;
@@ -362,7 +434,7 @@ export async function uploadImageToSupabase(file: File | Blob, bucketName: strin
   let { data, error } = await supabase.storage
     .from(bucketName)
     .upload(filePath, file, {
-      cacheControl: '3600',
+      cacheControl: '31536000',
       upsert: true,
       contentType: file.type || `image/${cleanExt}`
     });
@@ -374,7 +446,7 @@ export async function uploadImageToSupabase(file: File | Blob, bucketName: strin
       const retry = await supabase.storage
         .from(bucketName)
         .upload(filePath, file, {
-          cacheControl: '3600',
+          cacheControl: '31536000',
           upsert: true,
           contentType: file.type || `image/${cleanExt}`
         });

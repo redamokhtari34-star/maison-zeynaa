@@ -512,7 +512,7 @@ export default function Bijoux({
               className="bg-white rounded-2xl overflow-hidden border border-neutral-200 transition-all duration-300 group flex flex-col justify-between"
             >
               <div className="relative aspect-square bg-slate-100 overflow-hidden shrink-0">
-                <img
+                <img loading="lazy" decoding="async"
                   src={bijou.photo || (bijou.photos && bijou.photos[0]) || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&q=80&w=400'}
                   alt={bijou.nom}
                   referrerPolicy="no-referrer"
@@ -699,7 +699,7 @@ export default function Bijoux({
                   ) : photo ? (
                     <div className="space-y-3">
                       <div className="relative w-28 h-28 mx-auto rounded-xl overflow-hidden border border-neutral-200">
-                        <img src={photo} alt="Preview" className="w-full h-full object-cover" />
+                        <img loading="lazy" decoding="async" src={photo} alt="Preview" className="w-full h-full object-cover" />
                         <button
                           type="button"
                           id="clear-bijou-photo-btn"
@@ -736,7 +736,7 @@ export default function Bijoux({
                     <div className="flex flex-wrap gap-2">
                       {photosList.map((url, idx) => (
                         <div key={idx} className="relative w-16 h-16 rounded-xl overflow-hidden border border-neutral-200">
-                          <img src={url} alt={`Secondary bijou ${idx}`} className="w-full h-full object-cover" />
+                          <img loading="lazy" decoding="async" src={url} alt={`Secondary bijou ${idx}`} className="w-full h-full object-cover" />
                           <button
                             type="button"
                             onClick={() => setPhotosList(prev => prev.filter((_, i) => i !== idx))}

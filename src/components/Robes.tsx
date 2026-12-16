@@ -633,7 +633,7 @@ export default function Robes({
             >
               {/* Image Header with status badges */}
               <div className="relative aspect-[4/5] bg-slate-100 overflow-hidden shrink-0">
-                <img
+                <img loading="lazy" decoding="async"
                   src={dress.photo_principale}
                   alt={dress.nom}
                   referrerPolicy="no-referrer"
@@ -924,7 +924,7 @@ export default function Robes({
                   ) : photoMain ? (
                     <div className="space-y-3">
                       <div className="relative w-32 h-32 mx-auto rounded-xl overflow-hidden border border-neutral-200">
-                        <img src={photoMain} alt="Preview" className="w-full h-full object-cover" />
+                        <img loading="lazy" decoding="async" src={photoMain} alt="Preview" className="w-full h-full object-cover" />
                         <button
                           type="button"
                           id="clear-photo-btn"
@@ -963,7 +963,7 @@ export default function Robes({
                     <div className="flex flex-wrap gap-2">
                       {photosList.map((url, idx) => (
                         <div key={idx} className="relative w-16 h-16 rounded-xl overflow-hidden border border-neutral-200">
-                          <img src={url} alt={`Secondary ${idx}`} className="w-full h-full object-cover" />
+                          <img loading="lazy" decoding="async" src={url} alt={`Secondary ${idx}`} className="w-full h-full object-cover" />
                           <button
                             type="button"
                             onClick={() => setPhotosList(prev => prev.filter((_, i) => i !== idx))}
