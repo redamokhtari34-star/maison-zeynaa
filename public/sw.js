@@ -10,9 +10,11 @@
  *   - everything else (API calls, images) → straight to the network.
  */
 
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL_CACHE = `maison-zeyna-shell-${VERSION}`;
 const ASSET_CACHE = `maison-zeyna-assets-${VERSION}`;
+// Unversioned: photos stay on the device across app updates.
+const PHOTO_CACHE = 'maison-zeyna-photos';
 
 const SHELL = [
   '/',
@@ -35,7 +37,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  const keep = new Set([SHELL_CACHE, ASSET_CACHE]);
+  const keep = new Set([SHELL_CACHE, ASSET_CACHE, PHOTO_CACHE]);
   event.waitUntil(
     caches
       .keys()
@@ -53,7 +55,31 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // let Supabase & co. through
+
+  // Catalogue photos: every file name is unique, so once a photo is on the
+  // device it never needs downloading again. Re-fetching them on every visit
+  // used up the Supabase free plan's monthly transfer quota.
+  if (url.hostname.endsWith('.supabase.co') && url.pathname.startsWith('/storage/v1/object/public/')) {
+    event.respondWith(
+      caches.open(PHOTO_CACHE).then((cache) =>
+        cache.match(url.href).then(
+          (cached) =>
+            cached ||
+            // CORS mode gives a readable response; an opaque one would be
+            // counted as several MB each against the device's storage quota.
+            fetch(url.href, { mode: 'cors', credentials: 'omit' })
+              .then((response) => {
+                if (response.ok) cache.put(url.href, response.clone());
+                return response;
+              })
+              .catch(() => fetch(request))
+        )
+      )
+    );
+    return;
+  }
+
+  if (url.origin !== self.location.origin) return; // let Supabase API calls through
 
   // Page loads: prefer the network so a new build is picked up immediately.
   if (request.mode === 'navigate') {
