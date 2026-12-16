@@ -22,7 +22,8 @@ import {
   saveBijoux, 
   saveClientes, 
   saveReservations, 
-  saveTransactions 
+  saveTransactions,
+  optimizeStoredPhotos
 } from '../lib/storage';
 import { notifyError, notifySuccess } from '../lib/toast';
 import { askConfirm } from '../lib/confirm';
@@ -37,6 +38,39 @@ interface ParametresProps {
 export default function Parametres({ language, onLanguageChange, onResetData }: ParametresProps) {
   const t = translations[language];
   const isRtl = language === 'ar';
+  const [photoProgress, setPhotoProgress] = useState<{ done: number; total: number } | null>(null);
+
+  const handleOptimizePhotos = async () => {
+    const ok = await askConfirm({
+      title: language === 'fr' ? 'Alléger les photos' : 'تخفيف الصور',
+      message: language === 'fr'
+        ? 'Les photos des robes et bijoux déjà en ligne seront réduites (environ 6 fois plus légères). Les photos restent les mêmes à l’écran. Gardez cette page ouverte jusqu’à la fin.'
+        : 'سيتم تصغير حجم صور الفساتين والمجوهرات. أبقي هذه الصفحة مفتوحة حتى النهاية.',
+      confirmLabel: language === 'fr' ? 'Alléger' : 'تخفيف',
+      cancelLabel: language === 'fr' ? 'Annuler' : 'إلغاء'
+    });
+    if (!ok) return;
+    setPhotoProgress({ done: 0, total: 0 });
+    try {
+      const r = await optimizeStoredPhotos((done, total) => setPhotoProgress({ done, total }));
+      const mb = (r.savedBytes / 1_000_000).toFixed(0);
+      if (r.failed > 0) {
+        notifyError(language === 'fr'
+          ? `${r.optimized} photos allégées (${mb} Mo gagnés), ${r.failed} en échec — relancez plus tard.`
+          : `${r.optimized} صور، ${r.failed} فشلت`);
+      } else {
+        notifySuccess(language === 'fr'
+          ? `${r.optimized} photos allégées — ${mb} Mo gagnés.`
+          : `تم تخفيف ${r.optimized} صورة`);
+      }
+    } catch (e: any) {
+      notifyError(language === 'fr'
+        ? `Impossible d’accéder aux photos : ${e?.message || e}`
+        : 'تعذر الوصول إلى الصور');
+    } finally {
+      setPhotoProgress(null);
+    }
+  };
 
   const [salonName, setSalonName] = useState('Maison Zeyna');
   const [phone, setPhone] = useState('0550 12 34 56');
@@ -185,6 +219,30 @@ export default function Parametres({ language, onLanguageChange, onResetData }: 
 
         {/* Right: Backup controls */}
         <div className="space-y-8">
+
+          <div className="bg-white p-6 rounded-2xl border border-neutral-200 space-y-4">
+            <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
+              <Download size={18} className="text-violet-600" />
+              <span>{language === 'fr' ? 'Alléger les photos' : 'تخفيف الصور'}</span>
+            </h3>
+            <p className="text-xs text-gray-500 leading-relaxed">
+              {language === 'fr'
+                ? 'Réduit le poids des photos déjà en ligne pour rester dans la limite gratuite de Supabase. Les nouvelles photos sont déjà allégées automatiquement.'
+                : 'يقلل حجم الصور الموجودة. الصور الجديدة تُخفف تلقائياً.'}
+            </p>
+            <button
+              type="button"
+              onClick={handleOptimizePhotos}
+              disabled={photoProgress !== null}
+              className="w-full p-3 bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-all"
+            >
+              {photoProgress
+                ? (language === 'fr'
+                    ? `Allègement… ${photoProgress.done}/${photoProgress.total || '?'}`
+                    : `جارٍ… ${photoProgress.done}/${photoProgress.total || '?'}`)
+                : (language === 'fr' ? 'Alléger les photos existantes' : 'تخفيف الصور الحالية')}
+            </button>
+          </div>
 
           {/* Backup Database management */}
           <div className="bg-white p-6 rounded-2xl border border-neutral-200 space-y-5">

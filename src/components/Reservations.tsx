@@ -1402,7 +1402,7 @@ export default function Reservations({
                             }`}
                           >
                             <div className={`flex gap-3 items-center ${isRtl ? 'flex-row-reverse text-right' : 'text-left'}`}>
-                              <img src={dress.photo_principale} alt={dress.nom} className="w-11 h-11 object-cover rounded-xl border" />
+                              <img loading="lazy" decoding="async" src={dress.photo_principale} alt={dress.nom} className="w-11 h-11 object-cover rounded-xl border" />
                               <div>
                                 <h5 className="text-xs font-bold">{dress.nom}</h5>
                                 <p className={`text-[10px] mt-0.5 ${isSelected ? 'text-violet-100' : 'text-gray-400'}`}>
@@ -1465,7 +1465,7 @@ export default function Reservations({
                             }`}
                           >
                             <div className={`flex gap-3 items-center ${isRtl ? 'flex-row-reverse text-right' : 'text-left'}`}>
-                              <img src={bijou.photo} alt={bijou.nom} className="w-11 h-11 object-cover rounded-xl border" />
+                              <img loading="lazy" decoding="async" src={bijou.photo} alt={bijou.nom} className="w-11 h-11 object-cover rounded-xl border" />
                               <div>
                                 <h5 className="text-xs font-bold">{bijou.nom}</h5>
                                 <p className={`text-[10px] ${isSelected ? 'text-violet-100' : 'text-gray-400'}`}>

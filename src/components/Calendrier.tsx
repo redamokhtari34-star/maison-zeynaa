@@ -650,7 +650,7 @@ export default function Calendrier({
                         >
                           {/* Header: Photo, Dress Name & Day-role badge */}
                           <div className={`flex items-start gap-3 ${isRtl ? 'flex-row-reverse text-right' : 'text-left'}`}>
-                            <img
+                            <img loading="lazy" decoding="async"
                               src={dressPhoto}
                               alt={dressName}
                               className="w-14 h-14 rounded-xl object-cover border border-gray-200 flex-shrink-0"
